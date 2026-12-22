@@ -330,7 +330,7 @@ daily_stock_analysis/
 | 变量名 | 说明 | 默认值 |
 |--------|------|--------|
 | `STOCK_LIST` | 自选股代码（逗号分隔） | - |
-| `ADMIN_AUTH_ENABLED` | Web 登录：设为 `true` 启用密码保护；首次访问在网页设置初始密码，可在「系统设置 > 修改密码」修改；忘记密码执行 `python -m src.auth reset_password` | `false` |
+| `ADMIN_AUTH_ENABLED` | 默认启用 Web 登录。首次设密请直接在本机操作或执行 `python -m src.auth reset_password`。 | `true` |
 | `TRUST_X_FORWARDED_FOR` | 单层可信反向代理部署时设为 `true`，取 `X-Forwarded-For` 最右值作为真实客户端 IP（用于登录限流等）；直连公网时保持 `false` 防伪造。多级代理/CDN 场景下限流 key 可能退化为边缘代理 IP，需额外评估 | `false` |
 | `MAX_WORKERS` | 并发线程数 | `3` |
 | `MARKET_REVIEW_ENABLED` | 启用大盘复盘 | `true` |
@@ -386,7 +386,7 @@ docker pull zhulinsen/daily_stock_analysis:latest
 docker run -d \
   --name dsa-server \
   --env-file .env \
-  -p 8000:8000 \
+  -p 127.0.0.1:8000:8000 \
   -v "$(pwd)/data:/app/data" \
   -v "$(pwd)/logs:/app/logs" \
   -v "$(pwd)/reports:/app/reports" \
@@ -449,7 +449,7 @@ services:
     container_name: stock-server
     command: ["python", "main.py", "--serve-only", "--host", "0.0.0.0", "--port", "8000"]
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
 ```
 
 ### `.env` 与数据目录映射说明
@@ -496,7 +496,7 @@ docker build -f docker/Dockerfile -t stock-analysis .
 docker run -d \
   --name dsa-server-local \
   --env-file .env \
-  -p 8000:8000 \
+  -p 127.0.0.1:8000:8000 \
   -v "$(pwd)/data:/app/data" \
   -v "$(pwd)/logs:/app/logs" \
   -v "$(pwd)/reports:/app/reports" \
@@ -1034,6 +1034,8 @@ WebUI 与 FastAPI API 服务共用同一服务进程，启动后可在浏览器�
 
 ### FastAPI API 服务
 
+Web 默认需要登录。旧的 `.env` 若明确设置 `ADMIN_AUTH_ENABLED=false`，升级不会自动改写，请改为 `true` 后重启。首次设密请直接访问本机后端或在服务端执行 `python -m src.auth reset_password`。容器内执行 `docker compose -f docker/docker-compose.yml exec server python -m src.auth reset_password`。下方受保护的 API 示例需要附带已登录会话的 Cookie。
+
 FastAPI 提供 RESTful API 服务，支持配置管理和触发分析。
 
 ### 启动方式
@@ -1115,10 +1117,10 @@ curl "http://127.0.0.1:8000/api/v1/backtest/results?page=1&limit=20"
 
 ### 自定义配置
 
-修改默认端口或允许局域网访问：
+在本机使用其他端口
 
 ```bash
-python main.py --serve-only --host 0.0.0.0 --port 8888
+python main.py --serve-only --host 127.0.0.1 --port 8888
 ```
 
 ### 支持的股票代码格式

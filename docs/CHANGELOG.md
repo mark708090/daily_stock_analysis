@@ -24,6 +24,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 - [修复] 移除截图识别对 Gemini 3 Vision 模型的过时降级逻辑，默认推断改用当前 Gemini 模型配置。
 - [新功能] EventMonitor 支持 `price_change_percent` 涨跌幅阈值规则，可按上涨或下跌方向触发实时告警。
 - [文档] 明确 `price_change_percent` 事件告警仅为配置与运行时规则扩展，未变更模型/provider/base URL/LiteLLM 兼容语义；回退路径为关闭/移除 Event Monitor 配置；兼容验证与回归依据见 `tests/test_multi_agent.py`、`tests/test_system_config_service.py`。
+- [修复] Web 管理界面默认启用登录。仅允许本机直连设置初始密码，容器可从命令行设密。后端、Vite 和 Compose 宿主机端口默认仅本机可访问。
+- [修复] 升级 Vite 和 Web 锁定依赖，将 LiteLLM 最低版本提高到已验证的 1.114.2。
 
 ## [3.14.2] - 2026-04-30
 

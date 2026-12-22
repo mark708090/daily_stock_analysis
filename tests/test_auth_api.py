@@ -93,6 +93,29 @@ class AuthApiTestCase(unittest.TestCase):
         self.assertIn("dsa_session=", response.headers["set-cookie"])
         self.assertIn(b'"ok":true', response.body)
 
+    def test_initial_setup_requires_direct_local_access(self) -> None:
+        for host, headers in (("192.0.2.1", {}), ("127.0.0.1", {"x-forwarded-for": "127.0.0.1"})):
+            with self.subTest(host=host):
+                req = self._build_request()
+                req.client.host = host
+                req.headers = headers
+                fields = dict(password="newpass123", passwordConfirm="newpass123")
+                login = asyncio.run(auth_endpoint.auth_login(req, auth_endpoint.LoginRequest(**fields)))
+                self.assertEqual(login.status_code, 403)
+                with patch.object(auth_endpoint, "is_auth_enabled", return_value=False):
+                    settings = auth_endpoint.AuthSettingsRequest(authEnabled=True, **fields)
+                    result = asyncio.run(auth_endpoint.auth_update_settings(req, settings))
+                self.assertEqual(result.status_code, 403)
+                self.assertFalse(auth.has_stored_password())
+
+    def test_remote_login_still_works_after_local_setup(self) -> None:
+        self.assertIsNone(auth.set_initial_password("newpass123"))
+        req = self._build_request()
+        req.client.host = "192.0.2.1"
+        result = asyncio.run(auth_endpoint.auth_login(req, auth_endpoint.LoginRequest(password="newpass123")))
+        self.assertEqual(result.status_code, 200)
+        self.assertIn("dsa_session=", result.headers["set-cookie"])
+
     def test_login_first_time_mismatch_rejected(self) -> None:
         response = asyncio.run(
             auth_endpoint.auth_login(
