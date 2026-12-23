@@ -320,8 +320,8 @@ def parse_arguments() -> argparse.Namespace:
     parser.add_argument(
         '--host',
         type=str,
-        default='0.0.0.0',
-        help='FastAPI 服务监听地址（默认 0.0.0.0）'
+        default=None,
+        help='FastAPI 服务监听地址（默认读取 WEBUI_HOST，未设置时为 127.0.0.1）'
     )
 
     parser.add_argument(
@@ -769,8 +769,7 @@ def main() -> int:
 
     # 兼容旧版 WEBUI_HOST/WEBUI_PORT：如果用户未通过 --host/--port 指定，则使用旧变量
     if start_serve:
-        if args.host == '0.0.0.0' and os.getenv('WEBUI_HOST'):
-            args.host = os.getenv('WEBUI_HOST')
+        args.host = args.host or os.getenv('WEBUI_HOST') or '127.0.0.1'
         if args.port == 8000 and os.getenv('WEBUI_PORT'):
             args.port = int(os.getenv('WEBUI_PORT'))
 

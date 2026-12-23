@@ -239,6 +239,17 @@ class AuthSetPasswordTestCase(unittest.TestCase):
             auth._auth_enabled = None
             self.assertTrue(auth._is_auth_enabled_from_env())
 
+    def test_auth_requires_explicit_opt_out(self) -> None:
+        env = self.data_dir / "auth.env"
+        with patch.dict(os.environ, {"ENV_FILE": str(env)}), patch.object(auth, "_ensure_env_loaded"):
+            self.assertTrue(auth._is_auth_enabled_from_env())
+            for value in ("", "unexpected", "true", "1", "yes", "false", "0", "NO"):
+                with self.subTest(value=value):
+                    env.write_text(f"ADMIN_AUTH_ENABLED={value}\n", encoding="utf-8")
+                    self.assertEqual(auth._is_auth_enabled_from_env(), value not in ("false", "0", "NO"))
+            env.write_text("OTHER=value\n", encoding="utf-8")
+            self.assertTrue(auth._is_auth_enabled_from_env())
+
     def test_refresh_auth_state_clears_session_secret_cache(self) -> None:
         def run():
             first_secret = auth.create_session()

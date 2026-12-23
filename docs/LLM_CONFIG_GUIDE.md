@@ -216,15 +216,17 @@ model_list:
 
 ### GitHub Actions配置说明
 
+请将 `LITELLM_CONFIG_YAML` 和 `LLM_<NAME>_EXTRA_HEADERS` 从 Variables 迁移至同名的 Actions Secrets。工作流忽略这两类同名 Variables。包含凭据的旧值应在服务商处轮换。
+
 1. `Settings` → `Secrets and variables` → `Actions`。非敏感配置（如模型名、开关、Base URL）可以放在 `Secret` 或 `Variables`；凡是 `*_API_KEY` / `*_API_KEYS` 以及 `LLM_<NAME>_API_KEY` / `LLM_<NAME>_API_KEYS` 这类密钥字段，请统一放在 `Secret` 标签页的 `New repository secret`
 
 2. 按下表配置，只有全部必填配置正确配置，YAML 高级配置模式才可以生效，YAML配置文件的写法，可以参考自带的 `litellm_config.example.yaml`
 
 | Secret 名称 | 说明 | 必填 |
 |------------|------|:----:|
-| `LITELLM_CONFIG` | 高级模型路由配置文件路径，通常配置 `./litellm_config.yaml` | 必填 |
+| `LITELLM_CONFIG` | 仓库内不含密钥的 YAML 文件路径。设置下方 YAML Secret 时忽略此路径 | 可选 |
 | `LITELLM_MODEL` | 默认主模型名称或路由别名 | 必填 |
-| `LITELLM_CONFIG_YAML` | 存放 YAML 配置文件内容，可不在仓库中提交实体文件 | 可选 |
+| `LITELLM_CONFIG_YAML` | 仅从 Actions Secrets 读取 YAML 内容，在运行器临时目录创建限当前用户读取的文件，退出时清理 | 可选 |
 | `LITELLM_API_KEY` | 用于存储API Key，可在配置文件中引用（环境变量引用方式）。由于GitHub Actions必须要指定导入的环境变量，因此你不能像本地运行模式那样自由命名环境变量 | 可选，必须配置到repository secret中 |
 | `ANTHROPIC_API_KEY` | 如果要多个API Key，这个变量名称也能拿来用 | 可选，必须配置到repository secret中 |
 | `OPENAI_API_KEY` | 同上，可以用来存储API Key | 可选，必须配置到repository secret中 |

@@ -46,12 +46,14 @@ function createDesktopBridge({
 
 contextBridge.exposeInMainWorld('dsaDesktop', createDesktopBridge());
 
-module.exports = {
-  DESKTOP_CHECK_FOR_UPDATES_CHANNEL,
-  DESKTOP_GET_UPDATE_STATE_CHANNEL,
-  DESKTOP_OPEN_RELEASE_PAGE_CHANNEL,
-  DESKTOP_UPDATE_STATE_EVENT,
-  DESKTOP_VERSION_ARG_PREFIX,
-  createDesktopBridge,
-  readDesktopVersion,
-};
+if (typeof module !== 'undefined') {
+  module.exports = {
+    DESKTOP_CHECK_FOR_UPDATES_CHANNEL,
+    DESKTOP_GET_UPDATE_STATE_CHANNEL,
+    DESKTOP_OPEN_RELEASE_PAGE_CHANNEL,
+    DESKTOP_UPDATE_STATE_EVENT,
+    DESKTOP_VERSION_ARG_PREFIX,
+    createDesktopBridge,
+    readDesktopVersion,
+  };
+}

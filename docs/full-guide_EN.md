@@ -348,7 +348,7 @@ docker pull zhulinsen/daily_stock_analysis:latest
 docker run -d \
   --name dsa-server \
   --env-file .env \
-  -p 8000:8000 \
+  -p 127.0.0.1:8000:8000 \
   -v "$(pwd)/data:/app/data" \
   -v "$(pwd)/logs:/app/logs" \
   -v "$(pwd)/reports:/app/reports" \
@@ -412,7 +412,7 @@ services:
     container_name: stock-server
     command: ["python", "main.py", "--serve-only", "--host", "0.0.0.0", "--port", "${API_PORT:-8000}"]
     ports:
-      - "${API_PORT:-8000}:${API_PORT:-8000}"
+      - "127.0.0.1:${API_PORT:-8000}:${API_PORT:-8000}"
 ```
 
 ### `.env` and Volume Mapping
@@ -459,7 +459,7 @@ docker build -f docker/Dockerfile -t stock-analysis .
 docker run -d \
   --name dsa-server-local \
   --env-file .env \
-  -p 8000:8000 \
+  -p 127.0.0.1:8000:8000 \
   -v "$(pwd)/data:/app/data" \
   -v "$(pwd)/logs:/app/logs" \
   -v "$(pwd)/reports:/app/reports" \
@@ -872,6 +872,8 @@ The WebUI and FastAPI API share the same service process. After startup, use the
 
 ### FastAPI API Service
 
+Login is enabled by default. If an existing `.env` explicitly sets `ADMIN_AUTH_ENABLED=false`, change it to `true` and restart. Set the initial password directly on the local backend or run `python -m src.auth reset_password`. In Compose use `docker compose -f docker/docker-compose.yml exec server python -m src.auth reset_password`. Include the authenticated session cookie for protected API requests below.
+
 FastAPI provides RESTful API service for configuration management and triggering analysis.
 
 ### Startup Methods
@@ -951,10 +953,10 @@ curl "http://127.0.0.1:8000/api/v1/backtest/results?page=1&limit=20"
 
 ### Custom Configuration
 
-Modify default port or allow LAN access:
+To change the local port, run the following command.
 
 ```bash
-python main.py --serve-only --host 0.0.0.0 --port 8888
+python main.py --serve-only --host 127.0.0.1 --port 8888
 ```
 
 ### Supported Stock Code Formats

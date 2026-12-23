@@ -69,6 +69,23 @@ class AuthSettingsRequest(BaseModel):
     current_password: str = Field(default="", alias="currentPassword")
 
 
+def _check_initial_setup(request: Request) -> JSONResponse | None:
+    """Only a direct loopback connection may claim the first admin account."""
+    forwarded = any(
+        name in request.headers
+        for name in ("forwarded", "x-forwarded-for", "x-forwarded-host", "x-forwarded-proto", "x-real-ip")
+    )
+    if request.client and request.client.host in ("127.0.0.1", "::1") and not forwarded:
+        return None
+    return JSONResponse(
+        status_code=403,
+        content={
+            "error": "local_setup_required",
+            "message": "请在本机直接访问以设置初始密码，或在服务端执行 python -m src.auth reset_password",
+        },
+    )
+
+
 def _cookie_params(request: Request) -> dict:
     """Build cookie params including Secure based on request."""
     secure = False
@@ -212,6 +229,10 @@ async def auth_update_settings(request: Request, body: AuthSettingsRequest):
     current_password = (body.current_password or "").strip()
 
     if target_enabled:
+        if not stored_password_exists:
+            denied = _check_initial_setup(request)
+            if denied is not None:
+                return denied
         if password or confirm:
             if stored_password_exists:
                 return JSONResponse(
@@ -387,6 +408,9 @@ async def auth_login(request: Request, body: LoginRequest):
     password_set = is_password_set()
 
     if not password_set:
+        denied = _check_initial_setup(request)
+        if denied is not None:
+            return denied
         # First-time setup: require passwordConfirm
         confirm = (body.password_confirm or "").strip()
         if password != confirm:

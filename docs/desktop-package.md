@@ -1,5 +1,7 @@
 # 桌面端打包说明 (Electron + React UI)
 
+桌面版使用 Node.js 24 LTS、Electron 45 和已锁定的构建依赖。升级后请重新执行 `npm ci`，用 `npm test` 运行主进程和 preload 测试。桌面窗口只允许本次启动的本地后端页面访问更新接口，外部链接仅支持不含凭据的 HTTP(S) 地址。
+
 本项目可打包为桌面应用，使用 Electron 作为桌面壳，`apps/dsa-web` 的 React UI 作为界面。
 
 ## 架构说明
@@ -22,7 +24,7 @@ powershell -ExecutionPolicy Bypass -File scripts\run-desktop.ps1
 
 ```bash
 cd apps/dsa-web
-npm install
+npm ci
 npm run build
 ```
 
@@ -30,7 +32,7 @@ npm run build
 
 ```bash
 cd apps/dsa-desktop
-npm install
+npm ci
 npm run dev
 ```
 
@@ -40,7 +42,7 @@ npm run dev
 
 ### 前置条件
 
-- Node.js 18+
+- Node.js 24 LTS 或更高版本
 - Python 3.10+
 - 开启 Windows 开发者模式（electron-builder 需要创建符号链接）
   - 设置 -> 隐私和安全性 -> 开发者选项 -> 开发者模式
@@ -85,7 +87,7 @@ powershell -ExecutionPolicy Bypass -File scripts\build-all.ps1
 
 ```bash
 cd apps/dsa-web
-npm install
+npm ci
 npm run build
 ```
 
@@ -108,7 +110,7 @@ copy dist\stock_analysis.exe dist\backend\stock_analysis.exe
 
 ```bash
 cd apps/dsa-desktop
-npm install
+npm ci
 npm run build
 ```
 

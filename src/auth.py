@@ -71,11 +71,11 @@ def _is_auth_enabled_from_env() -> bool:
     _ensure_env_loaded()
     env_file = os.getenv("ENV_FILE")
     env_path = Path(env_file) if env_file else Path(__file__).resolve().parent.parent / ".env"
-    if not env_path.exists():
-        return False
-    values = dotenv_values(env_path)
+    # Only an explicit opt-out in the active file disables authentication.
+    # A missing file, absent key or malformed value must keep the API protected.
+    values = dotenv_values(env_path) if env_path.is_file() else {}
     val = (values.get("ADMIN_AUTH_ENABLED") or "").strip().lower()
-    return val in ("true", "1", "yes")
+    return val not in ("false", "0", "no")
 
 
 def rotate_session_secret() -> bool:
@@ -195,7 +195,7 @@ def refresh_auth_state() -> None:
 
 
 def is_auth_enabled() -> bool:
-    """Return whether admin authentication is enabled (ADMIN_AUTH_ENABLED=true)."""
+    """Return whether admin authentication is enabled (default: enabled)."""
     global _auth_enabled
     if _auth_enabled is not None:
         return _auth_enabled

@@ -436,8 +436,16 @@ git push
 #### 5. 查看执行日志
 
 - Actions 页面可以看到运行历史
-- 点击具体的运行记录查看详细日志
-- 分析报告会作为 Artifact 保存 30 天
+- 每日分析仅在默认分支运行，记录显示完成状态或错误码。原始分析日志不会输出到 Actions 或上传到 Artifacts。
+- 私有仓库成功运行后只保留 Markdown 报告 7 天。公开仓库请使用已配置的通知渠道接收报告。
+- 自选股和邮箱地址需要保密时，请将 `STOCK_LIST`、`EMAIL_SENDER`、`EMAIL_RECEIVERS`、`EMAIL_SENDER_NAME` 放在 Actions Secrets 中并移除同名 Variables。工作流优先读取这些 Secrets。GitHub 可能在步骤信息中显示普通 Variables。
+- 请按 [LLM 配置说明](LLM_CONFIG_GUIDE.md) 迁移 YAML 和渠道请求头。
+
+#### 审查和发布权限
+
+提交给默认分支的 PR 由只读 CI 执行静态检查与测试。PR Review 使用 GitHub API 读取变更，标签和评论作业不会检出代码。AI 审查默认关闭。启用前请确认允许将符合条件的源代码补丁发送给所选服务商，并在 Actions Variables 设置 `ENABLE_AI_REVIEW=true`。仅同仓库可信作者的小型 PR（最多 100 个文件）可触发，涉及敏感路径的变更转人工审查。结果见运行摘要，手动重跑需要 PR 编号。
+
+手动发布桌面版和 Docker 镜像时请选择默认分支。版本标签使用 `vX.Y.Z`，发布前请先核对标签对应的提交。
 
 ### 定时说明
 
@@ -475,7 +483,7 @@ git push
 A: GitHub Actions 定时任务可能有 5-15 分钟延迟，且仅在仓库有活动时才触发。长时间无 commit 可能导致 workflow 被禁用。
 
 **Q: 如何查看历史报告？**
-A: Actions → 选择运行记录 → Artifacts → 下载 `analysis-reports-xxx`
+私有仓库请在成功运行记录的 Artifacts 中下载 `analysis-reports-xxx`。公开仓库请通过通知渠道查看。
 
 **Q: 免费额度够用吗？**
 A: 每次运行约 2-5 分钟，一个月 22 个工作日 = 44-110 分钟，远低于 2000 分钟限制。
