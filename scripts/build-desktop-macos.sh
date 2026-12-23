@@ -16,9 +16,7 @@ if [[ ! -d "${ROOT_DIR}/dist/backend/stock_analysis" ]]; then
 fi
 
 pushd "${ROOT_DIR}/apps/dsa-desktop" >/dev/null
-if [[ ! -d node_modules ]]; then
-  npm install
-fi
+npm ci
 
 if compgen -G "dist/mac*" >/dev/null; then
   echo "Cleaning dist/mac*..."
@@ -41,9 +39,9 @@ fi
 
 echo "Building macOS target arch: ${MAC_ARCH:-default}"
 if [[ ${#ARCH_ARGS[@]} -gt 0 ]]; then
-  npx electron-builder --mac dmg "${ARCH_ARGS[@]}"
+  npm run build -- --mac dmg "${ARCH_ARGS[@]}"
 else
-  npx electron-builder --mac dmg
+  npm run build -- --mac dmg
 fi
 popd >/dev/null
 

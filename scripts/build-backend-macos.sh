@@ -24,9 +24,7 @@ fi
 
 log "Building React UI (static assets)..."
 pushd "${ROOT_DIR}/apps/dsa-web" >/dev/null
-if [[ ! -d node_modules ]]; then
-  npm install
-fi
+npm ci
 npm run build
 popd >/dev/null
 

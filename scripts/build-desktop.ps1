@@ -31,9 +31,8 @@ if (!(Test-Path $backendArtifact)) {
 
 Write-Host 'Building Electron desktop app...'
 Push-Location (Join-Path $repoRoot 'apps\dsa-desktop')
-if (!(Test-Path 'node_modules')) {
-  npm install
-}
+npm ci
+if ($LASTEXITCODE -ne 0) { throw 'npm ci failed.' }
 
 Write-Host 'Stopping running app (if any)...'
 Get-Process -Name "Daily Stock Analysis" -ErrorAction SilentlyContinue | Stop-Process -Force
@@ -44,16 +43,7 @@ if (Test-Path 'dist\win-unpacked') {
   Remove-Item -Recurse -Force 'dist\win-unpacked'
 }
 
-$appBuilderPath = 'node_modules\app-builder-bin\win\x64\app-builder.exe'
-if (!(Test-Path $appBuilderPath)) {
-  Write-Host 'app-builder.exe missing, reinstalling dependencies...'
-  if (Test-Path 'node_modules') {
-    Remove-Item -Recurse -Force 'node_modules'
-  }
-  npm install
-}
-
-npx electron-builder --win nsis
+npm run build -- --win nsis
 if ($LASTEXITCODE -ne 0) {
   throw 'Electron build failed.'
 }

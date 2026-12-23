@@ -8,6 +8,7 @@ const https = require('https');
 const { TextDecoder } = require('util');
 
 let mainWindow = null;
+let appOrigin = null;
 let backendProcess = null;
 let logFilePath = null;
 let backendStartError = null;
@@ -741,7 +742,7 @@ function sanitizeReleaseUrl(candidateUrl) {
   try {
     const parsed = new URL(candidateUrl.trim());
     const allowedReleasePathPrefix = `/${GITHUB_OWNER}/${GITHUB_REPO}/releases`;
-    const isGithubHost = parsed.origin === 'https://github.com';
+    const isGithubHost = parsed.origin === 'https://github.com' && !parsed.username && !parsed.password;
     const isRepositoryReleasePath =
       parsed.pathname === allowedReleasePathPrefix ||
       parsed.pathname.startsWith(`${allowedReleasePathPrefix}/`);
@@ -836,9 +837,40 @@ async function performDesktopUpdateCheck({ manual = false, notify = false } = {}
   }
 }
 
-ipcMain.handle('desktop:get-update-state', () => desktopUpdateState);
-ipcMain.handle('desktop:check-for-updates', () => performDesktopUpdateCheck({ manual: true }));
-ipcMain.handle('desktop:open-release-page', async (_event, releaseUrl) => {
+// 系统浏览器只接收标准网页链接，禁止交给系统处理其他协议。
+function parseWebUrl(candidate) {
+  if (typeof candidate !== 'string') return null;
+  try {
+    const url = new URL(candidate);
+    if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) return null;
+    return url;
+  } catch {
+    return null;
+  }
+}
+
+function isAppUrl(candidate, origin) {
+  return Boolean(origin) && parseWebUrl(candidate)?.origin === origin;
+}
+
+function isTrustedSender(event, contents, origin) {
+  return Boolean(contents && event.sender === contents && event.senderFrame &&
+    event.senderFrame === contents.mainFrame && isAppUrl(event.senderFrame.url, origin));
+}
+
+function handleDesktopRequest(channel, handler) {
+  ipcMain.handle(channel, (event, ...args) => {
+    if (!mainWindow || mainWindow.isDestroyed() ||
+        !isTrustedSender(event, mainWindow.webContents, appOrigin)) {
+      throw new Error('Untrusted desktop request');
+    }
+    return handler(...args);
+  });
+}
+
+handleDesktopRequest('desktop:get-update-state', () => desktopUpdateState);
+handleDesktopRequest('desktop:check-for-updates', () => performDesktopUpdateCheck({ manual: true }));
+handleDesktopRequest('desktop:open-release-page', async (releaseUrl) => {
   await shell.openExternal(sanitizeReleaseUrl(releaseUrl));
   return true;
 });
@@ -857,6 +889,7 @@ async function createWindow() {
 
   logStartup('createWindow started');
 
+  appOrigin = null;
   mainWindow = new BrowserWindow({
     width: 1200,
     height: 800,
@@ -865,12 +898,26 @@ async function createWindow() {
     backgroundColor: resolveWindowBackgroundColor(),
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
+      sandbox: true,
       nodeIntegration: false,
       contextIsolation: true,
       additionalArguments: [`--dsa-desktop-version=${app.getVersion()}`],
     },
   });
   logStartup('BrowserWindow created');
+
+  const guardNavigation = (event) => {
+    if (!isAppUrl(event.url, appOrigin)) event.preventDefault();
+  };
+  mainWindow.webContents.on('will-navigate', guardNavigation);
+  mainWindow.webContents.on('will-redirect', guardNavigation);
+  mainWindow.webContents.setWindowOpenHandler(({ url }) => {
+    const target = parseWebUrl(url);
+    if (target) {
+      shell.openExternal(target.href).catch(() => logLine('Unable to open external link'));
+    }
+    return { action: 'deny' };
+  });
 
   const loadingPath = path.join(__dirname, 'renderer', 'loading.html');
   const loadingPageStartedAt = Date.now();
@@ -906,11 +953,6 @@ async function createWindow() {
       );
     }
   );
-
-  mainWindow.webContents.setWindowOpenHandler(({ url }) => {
-    shell.openExternal(url);
-    return { action: 'deny' };
-  });
 
   const appDir = resolveAppDir();
   const envPath = path.join(appDir, '.env');
@@ -1003,7 +1045,8 @@ async function createWindow() {
     );
     logStartup(`Backend ready in ${healthInfo.elapsedMs}ms (${healthInfo.attempts} probes)`);
     const mainPageStartedAt = Date.now();
-    await mainWindow.loadURL(`http://127.0.0.1:${port}/`);
+    appOrigin = `http://127.0.0.1:${port}`;
+    await mainWindow.loadURL(`${appOrigin}/`);
     logStartup(`Main page loadURL resolved in ${Date.now() - mainPageStartedAt}ms`);
     logStartup(`Main UI loaded in ${Date.now() - startupStartedAt}ms`);
     void performDesktopUpdateCheck({ notify: true });
@@ -1049,4 +1092,7 @@ module.exports = {
   normalizeVersionString,
   parseSemver,
   sanitizeReleaseUrl,
+  parseWebUrl,
+  isAppUrl,
+  isTrustedSender,
 };

@@ -208,3 +208,33 @@ test('fetchLatestReleaseJson rejects when response stream errors', async (t) => 
   await assert.rejects(pending, /stream failed/);
   assert.equal(destroyed, true);
 });
+
+test('external links permit only web pages without embedded credentials', (t) => {
+  const { parseWebUrl, sanitizeReleaseUrl, RELEASES_PAGE_URL } = loadMainModule(t);
+  for (const value of ['file:///tmp/demo', 'custom:demo', 'https://user@example.org/',
+    'data:text/plain,test', 'about:blank', 'bad url', null]) {
+    assert.equal(parseWebUrl(value), null);
+  }
+  assert.equal(parseWebUrl('https://example.org/').href, 'https://example.org/');
+  assert.equal(parseWebUrl('http://example.org/').protocol, 'http:');
+  assert.equal(sanitizeReleaseUrl(RELEASES_PAGE_URL.replace('https://', 'https://user@')), RELEASES_PAGE_URL);
+});
+
+test('only the active backend origin and the main frame can use desktop IPC', (t) => {
+  const { isAppUrl, isTrustedSender } = loadMainModule(t);
+  const origin = 'http://127.0.0.1:8042';
+  const mainFrame = { url: origin + '/settings' };
+  const sender = { mainFrame };
+  assert.equal(isAppUrl(mainFrame.url, origin), true);
+  assert.equal(isAppUrl(mainFrame.url, null), false);
+  assert.equal(isTrustedSender({ sender, senderFrame: mainFrame }, sender, origin), true);
+  for (const senderFrame of [null, { ...mainFrame }]) {
+    assert.equal(isTrustedSender({ sender, senderFrame }, sender, origin), false);
+  }
+  assert.equal(isTrustedSender({ sender: {}, senderFrame: mainFrame }, sender, origin), false);
+  for (const url of ['http://127.0.0.1:8043/', 'https://example.org/', 'blob:' + origin + '/id']) {
+    mainFrame.url = url;
+    assert.equal(isAppUrl(url, origin), false);
+    assert.equal(isTrustedSender({ sender, senderFrame: mainFrame }, sender, origin), false);
+  }
+});
