@@ -13,14 +13,16 @@ jobs:
       contents: write
 
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
+          persist-credentials: false
           fetch-depth: 0
 
       - name: Extract tag annotation message
         id: tag_body
         run: |
           TAG="${GITHUB_REF_NAME}"
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 1
           # Get full annotation message (body only, strip first line if it's just the version)
           BODY="$(git tag -l --format='%(contents)' "$TAG")"
           if [[ -z "${BODY// }" ]]; then
@@ -32,7 +34,7 @@ jobs:
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
 
       - name: Create GitHub Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
         with:
           tag_name: ${{ steps.tag_body.outputs.tag }}
           name: ${{ steps.tag_body.outputs.tag }}

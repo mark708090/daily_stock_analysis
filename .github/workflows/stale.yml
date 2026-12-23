@@ -21,7 +21,7 @@ jobs:
     
     steps:
       - name: 🏷️ 标记并关闭过期内容
-        uses: actions/stale@v10
+        uses: actions/stale@1e223db275d687790206a7acac4d1a11bd6fe629 # v10.4.0
         with:
           # ===== Issue 配置 =====
           days-before-issue-stale: 7

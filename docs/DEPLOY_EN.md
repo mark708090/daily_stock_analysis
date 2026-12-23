@@ -392,8 +392,15 @@ git push
 #### 5. View Execution Logs
 
 - Actions page shows run history
-- Click specific run record to view detailed logs
-- Analysis reports are saved as Artifacts for 30 days
+- Daily analysis runs on the default branch. Check the run status or exit code. Raw analysis logs stay on the runner.
+- Successful runs in private repositories retain Markdown reports for seven days. Public repositories use configured notification channels.
+- Use Actions Secrets for private watchlists and email addresses. Secrets take precedence for `STOCK_LIST`, `EMAIL_SENDER`, `EMAIL_RECEIVERS` and `EMAIL_SENDER_NAME`. Remove the corresponding Variables as GitHub can display them in step details. Move `LITELLM_CONFIG_YAML` and `LLM_<NAME>_EXTRA_HEADERS` to Secrets. These fields no longer read Variables.
+
+#### Review and release permissions
+
+Read-only CI checks pull requests. Label and comment jobs use GitHub metadata. AI review is disabled by default. Set the Actions variable `ENABLE_AI_REVIEW=true` only if your provider may receive selected source patches from trusted same-repository PRs. Sensitive paths and changes covering more than 100 files require human review. See the run summary for results. Manual reviews require a PR number.
+
+Dispatch desktop and Docker releases from the default branch. Verify the commit behind each `vX.Y.Z` release tag first.
 
 ### Schedule Details
 
@@ -431,7 +438,7 @@ git push
 A: GitHub Actions scheduled tasks may have 5-15 minute delays, and only trigger when repo has activity. Long periods without commits may cause workflow to be disabled.
 
 **Q: How to view historical reports?**
-A: Actions → Select run record → Artifacts → Download `analysis-reports-xxx`
+In private repositories, download `analysis-reports-xxx` from a successful run. In public repositories, use your notification channel.
 
 **Q: Is the free quota enough?**
 A: Each run takes about 2-5 minutes, 22 workdays per month = 44-110 minutes, well below the 2000 minute limit.

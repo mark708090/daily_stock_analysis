@@ -5,7 +5,7 @@ AI code review script used by GitHub Actions PR Review workflow.
 import json
 import os
 import subprocess
-import traceback
+from html import escape
 
 
 MAX_DIFF_LENGTH = 18000
@@ -192,9 +192,8 @@ def review_with_gemini(prompt):
         print(f"❌ Gemini 依赖未安装: {e}")
         print("   请确保安装了 google-genai: pip install google-genai")
         return None
-    except Exception as e:
-        print(f"❌ Gemini 审查失败: {e}")
-        traceback.print_exc()
+    except Exception:
+        print("❌ Gemini 审查失败")
         return None
 
 
@@ -208,7 +207,6 @@ def review_with_openai(prompt):
         print("❌ OpenAI API Key 未配置（检查 GitHub Secrets: OPENAI_API_KEY）")
         return None
 
-    print(f"🌐 Base URL: {base_url}")
     print(f"🤖 使用模型: {model}")
 
     try:
@@ -226,15 +224,15 @@ def review_with_openai(prompt):
         print(f"❌ OpenAI 依赖未安装: {e}")
         print("   请确保安装了 openai: pip install openai")
         return None
-    except Exception as e:
-        print(f"❌ OpenAI 兼容接口审查失败: {e}")
-        traceback.print_exc()
+    except Exception:
+        print("❌ OpenAI 兼容接口审查失败")
         return None
 
 
 def ai_review(diff_content, files, truncated):
     """Run AI review: Gemini first, then OpenAI fallback."""
-    pr_title, pr_body = get_pr_context()
+    # Actions 只向模型发送筛选后的补丁，不发送 PR 正文。
+    pr_title, pr_body = ('', '') if os.environ.get('REVIEW_FILES') else get_pr_context()
     prompt = build_prompt(diff_content, files, truncated, pr_title, pr_body)
 
     result = review_with_gemini(prompt)
@@ -250,8 +248,16 @@ def ai_review(diff_content, files, truncated):
 
 
 def main():
-    diff, truncated = get_diff()
-    files = get_changed_files()
+    review_path = os.environ.get('REVIEW_FILES')
+    if review_path:
+        with open(review_path, encoding='utf-8') as source:
+            patches = json.load(source)
+        files = [item['filename'] for item in patches]
+        text = '\n'.join(f"File: {item['filename']}\n{item['patch']}" for item in patches)
+        diff, truncated = text[:MAX_DIFF_LENGTH], len(text) > MAX_DIFF_LENGTH
+    else:
+        diff, truncated = get_diff()
+        files = get_changed_files()
 
     if not diff or not files:
         print("没有可审查的代码/文档/配置变更，跳过 AI 审查")
@@ -261,7 +267,7 @@ def main():
                 f.write("## 🤖 AI 代码审查\n\n✅ 没有可审查变更\n")
         return
 
-    print(f"审查文件: {files}")
+    print(f"审查文件数: {len(files)}")
     if truncated:
         print(f"⚠️ Diff 内容已截断至 {MAX_DIFF_LENGTH} 字符")
 
@@ -274,10 +280,11 @@ def main():
     if review:
         if summary_file:
             with open(summary_file, 'a', encoding='utf-8') as f:
-                f.write(f"## 🤖 AI 代码审查\n\n{review}\n")
+                f.write(f"## 🤖 AI 代码审查\n\n<pre>{escape(review)}</pre>\n")
 
-        with open('ai_review_result.txt', 'w', encoding='utf-8') as f:
-            f.write(review)
+        if not review_path:
+            with open('ai_review_result.txt', 'w', encoding='utf-8') as f:
+                f.write(review)
 
         print("AI 审查完成")
     else:
